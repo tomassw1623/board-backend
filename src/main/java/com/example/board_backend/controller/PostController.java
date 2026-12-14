@@ -33,12 +33,12 @@ public class PostController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
 
-        page = Math.max(page, 1);
         size = Math.min(Math.max(size, 1), 100);
+        int totalPages = postService.getTotalPages(keyword, size);
+        page = Math.min(Math.max(page, 1), totalPages);
         int offset = (page - 1) * size;
 
         List<PostResponse> posts = postService.getPosts(keyword, size, offset);
-        int totalPages = postService.getTotalPages(keyword, size);
 
         return new PostListResponse(posts, totalPages, page);
     }

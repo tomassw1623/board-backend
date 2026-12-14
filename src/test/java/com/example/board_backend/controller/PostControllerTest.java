@@ -2,8 +2,6 @@ package com.example.board_backend.controller;
 
 import com.example.board_backend.config.SessionConst;
 import com.example.board_backend.dto.Member;
-import com.example.board_backend.dto.response.PostListResponse;
-import com.example.board_backend.dto.response.PostResponse;
 import com.example.board_backend.exception.ForbiddenException;
 import com.example.board_backend.exception.GlobalExceptionHandler;
 import com.example.board_backend.exception.NotFoundException;
