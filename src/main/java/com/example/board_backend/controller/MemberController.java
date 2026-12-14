@@ -1,8 +1,10 @@
 package com.example.board_backend.controller;
 
+import com.example.board_backend.config.AuthSupport;
 import com.example.board_backend.config.SessionConst;
 import com.example.board_backend.dto.Member;
 import com.example.board_backend.dto.request.LoginRequest;
+import com.example.board_backend.dto.request.ProfileRequest;
 import com.example.board_backend.dto.request.SignupRequest;
 import com.example.board_backend.dto.response.MemberResponse;
 import com.example.board_backend.exception.UnauthorizedException;
@@ -52,6 +54,12 @@ public class MemberController {
         if (session != null) {
             session.invalidate();
         }
+    }
+
+    @PutMapping("/me")
+    public MemberResponse update(@Valid @RequestBody ProfileRequest body, HttpServletRequest request) {
+        Long id = AuthSupport.requireLoginId(request);
+        return MemberResponse.from(memberService.updateProfile(id, body));
     }
 
     @GetMapping("/me")

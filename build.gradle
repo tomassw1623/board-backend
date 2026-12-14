@@ -35,3 +35,13 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// Package the same PostgreSQL script used for manual setup.
+sourceSets.main.resources.srcDir 'db'
+
+tasks.named('bootJar') {
+    exclude '**/board-local.properties'
+}
+tasks.named('jar') {
+    exclude '**/board-local.properties'
+}

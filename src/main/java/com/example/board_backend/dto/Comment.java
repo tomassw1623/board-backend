@@ -6,6 +6,8 @@ import lombok.Data;
 @Data
 public class Comment {
     private Long id;
+    private Long parentId;
+    private boolean deleted;
     private Long postId;
     private Long memberId;
     private String content;

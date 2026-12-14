@@ -12,7 +12,7 @@ public record PostResponse(
         String author,
         int views,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt, String category, boolean hasImage, long likeCount, long commentCount
 ) {
     public static PostResponse from(Post post) {
         return new PostResponse(
@@ -23,7 +23,7 @@ public record PostResponse(
                 post.getAuthor(),
                 post.getViews() == null ? 0 : post.getViews(),
                 post.getCreatedAt(),
-                post.getUpdatedAt()
+                post.getUpdatedAt(), post.getCategory(), post.isHasImage(), post.getLikeCount(), post.getCommentCount()
         );
     }
 }

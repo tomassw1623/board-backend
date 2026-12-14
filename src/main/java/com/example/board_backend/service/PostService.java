@@ -3,16 +3,17 @@ package com.example.board_backend.service;
 import com.example.board_backend.dto.Member;
 import com.example.board_backend.dto.Post;
 import com.example.board_backend.dto.request.PostCreateRequest;
+import com.example.board_backend.dto.request.PostFilter;
 import com.example.board_backend.dto.request.PostUpdateRequest;
 import com.example.board_backend.dto.response.PostResponse;
+import com.example.board_backend.dto.response.PostSummary;
 import com.example.board_backend.exception.ForbiddenException;
 import com.example.board_backend.exception.NotFoundException;
 import com.example.board_backend.mapper.PostMapper;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.Objects;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PostService {
@@ -23,14 +24,12 @@ public class PostService {
         this.postMapper = postMapper;
     }
 
-    public List<PostResponse> getPosts(String keyword, int size, int offset) {
-        return postMapper.findAll(keyword, size, offset).stream()
-                .map(PostResponse::from)
-                .toList();
+    public List<PostSummary> getPosts(PostFilter filter, int size, int offset) {
+        return postMapper.findAll(filter, size, offset);
     }
 
-    public int getTotalPages(String keyword, int size) {
-        int totalCount = postMapper.countPosts(keyword);
+    public int getTotalPages(PostFilter filter, int size) {
+        int totalCount = postMapper.countPosts(filter);
         if (totalCount == 0) {
             return 1;
         }
@@ -45,13 +44,35 @@ public class PostService {
         return PostResponse.from(postMapper.findById(id));
     }
 
-    // ★ 작성자는 요청이 아니라 로그인한 회원으로 정한다
+    public PostResponse detail(Long id) {
+        Post post = postMapper.findById(id);
+        if (post == null) throw new NotFoundException("게시글을 찾을 수 없습니다.");
+        return PostResponse.from(post);
+    }
+
+    public byte[] image(Long id) {
+        return postMapper.image(id).orElseThrow(() -> new NotFoundException("이미지가 없습니다."));
+    }
+
+    public boolean liked(Long id, Long memberId) {
+        return postMapper.liked(id, memberId);
+    }
+
+    @Transactional
+    public void setLike(Long id, Long memberId, boolean like) {
+        detail(id);
+        if (like) postMapper.like(id, memberId);
+        else postMapper.unlike(id, memberId);
+    }
+
     public void createPost(Member member, PostCreateRequest request) {
         Post post = new Post();
         post.setMemberId(member.getId());
         post.setAuthor(member.getNickname());
         post.setTitle(request.title().trim());
         post.setContent(request.content());
+        post.setCategory(request.category() == null ? "자유" : request.category());
+        post.setImage(PostImage.decode(request.image()));
         postMapper.insertPost(post);
     }
 
@@ -63,13 +84,18 @@ public class PostService {
         post.setId(id);
         post.setTitle(request.title().trim());
         post.setContent(request.content());
+        post.setCategory(request.category());
+        post.setImage(PostImage.decode(request.image()));
+        post.setRemoveImage(Boolean.TRUE.equals(request.removeImage()));
         postMapper.updatePost(post);
 
         return PostResponse.from(postMapper.findById(id));
     }
 
+    @Transactional
     public void deletePost(Long id, Long loginMemberId) {
         findOwnedPost(id, loginMemberId);   // ★ 없으면 404, 남의 글이면 403
+        postMapper.deleteComments(id);
         postMapper.deletePost(id);
     }
 

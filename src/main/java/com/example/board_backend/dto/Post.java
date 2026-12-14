@@ -8,6 +8,12 @@ import java.time.LocalDateTime;
 @Setter
 public class Post {
     private Long id;
+    private String category;
+    private byte[] image;
+    private boolean removeImage;
+    private boolean hasImage;
+    private long likeCount;
+    private long commentCount;
     private Long memberId;
     private String title;
     private String content;

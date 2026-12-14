@@ -39,6 +39,18 @@ public class CommentController {
         commentService.addComment(postId, member, request);
     }
 
+    @GetMapping("/members/me/comments")
+    public List<Comment> mine(HttpServletRequest request) {
+        return commentService.mine(AuthSupport.requireLoginId(request));
+    }
+
+    @PutMapping("/comments/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void edit(@PathVariable Long id, @Valid @RequestBody CommentCreateRequest body,
+                     HttpServletRequest request) {
+        commentService.edit(id, AuthSupport.requireLoginId(request), body.content());
+    }
+
     @DeleteMapping("/comments/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteComment(@PathVariable Long id, HttpServletRequest httpRequest) {

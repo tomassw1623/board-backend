@@ -10,6 +10,7 @@ import com.example.board_backend.exception.NotFoundException;
 import com.example.board_backend.mapper.PostMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import com.example.board_backend.dto.request.PostFilter;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
@@ -140,16 +141,16 @@ class PostServiceTest {
     @Test
     @DisplayName("전체 페이지 수: 글이 없어도 최소 1페이지")
     void totalPages_emptyIsOne() {
-        when(postMapper.countPosts("")).thenReturn(0);
+        when(postMapper.countPosts(new PostFilter("", "all", "latest", "", null))).thenReturn(0);
 
-        assertThat(postService.getTotalPages("", 10)).isEqualTo(1);
+        assertThat(postService.getTotalPages(new PostFilter("", "all", "latest", "", null), 10)).isEqualTo(1);
     }
 
     @Test
     @DisplayName("전체 페이지 수: 올림 계산 (25건, 10개씩 → 3페이지)")
     void totalPages_roundsUp() {
-        when(postMapper.countPosts("")).thenReturn(25);
+        when(postMapper.countPosts(new PostFilter("", "all", "latest", "", null))).thenReturn(25);
 
-        assertThat(postService.getTotalPages("", 10)).isEqualTo(3);
+        assertThat(postService.getTotalPages(new PostFilter("", "all", "latest", "", null), 10)).isEqualTo(3);
     }
 }

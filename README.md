@@ -23,13 +23,15 @@
 ## 실행 방법
 
 ### 1. DB 준비
-PostgreSQL에서 `board-backand/db/schema.sql`을 실행합니다.
+기본 설정에서는 서버가 시작될 때 [db/schema.sql](db/schema.sql)을 실행합니다. 연결할 PostgreSQL 데이터베이스는 먼저 생성되어 있어야 합니다. 기존 게시판에는 빠진 열과 테이블, 인덱스를 추가합니다. 기존 글의 기본 분류는 자유입니다. 기존 테이블의 열 이름과 타입을 임의로 변환하지 않습니다.
+
+DDL 권한을 분리한 환경에서는 관리자가 해당 SQL을 먼저 실행하고 서버 환경변수 `BOARD_SCHEMA_MODE=never`를 설정합니다.
 
 ### 2. 백엔드
 ```bash
-cd board-backand
+cd board-backend
 # DB 접속 정보는 환경변수로 전달합니다 (Windows cmd 기준)
-set DB_PASSWORD=(본인 DB 비밀번호)
+set SPRING_DATASOURCE_PASSWORD=(본인 DB 비밀번호)
 gradlew bootRun
 ```
 - 기본 접속 주소: `jdbc:postgresql://localhost:5432/postgres` (`DB_URL`, `DB_USERNAME`으로 변경 가능)
@@ -45,7 +47,7 @@ npm run dev
 
 ### 4. 테스트
 ```bash
-cd board-backand
+cd board-backend
 gradlew test
 ```
 
@@ -58,13 +60,25 @@ gradlew test
 | POST | `/api/members/logout` | 로그아웃 | - |
 | GET | `/api/members/me` | 내 정보 | 필요 |
 | GET | `/api/posts?keyword=&page=&size=` | 글 목록 (검색, 페이징) | - |
-| GET | `/api/posts/{id}` | 글 상세 (조회수 +1) | - |
+| GET | `/api/posts/{id}` | 글 상세 (세션당 최초 1회 조회수 +1) | - |
 | POST | `/api/posts` | 글 작성 | 필요 |
 | PUT | `/api/posts/{id}` | 글 수정 | 작성자 본인 |
 | DELETE | `/api/posts/{id}` | 글 삭제 | 작성자 본인 |
 | GET | `/api/posts/{postId}/comments` | 댓글 목록 | - |
 | POST | `/api/posts/{postId}/comments` | 댓글 작성 | 필요 |
 | DELETE | `/api/comments/{id}` | 댓글 삭제 | 작성자 본인 |
+| PUT | `/api/comments/{id}` | 댓글 내용 수정 | 작성자 본인 |
+| GET | `/api/members/me/comments` | 내 댓글과 답글 | 필요 |
+| PUT | `/api/members/me` | nickname, currentPassword, 선택적 newPassword | 필요 |
+| GET, PUT, DELETE | `/api/posts/{id}/like` | 좋아요 여부 조회, 등록, 취소 | 필요 |
+| GET | `/api/posts/{id}/image` | 사진 조회 | - |
+
+### 목록과 작성 옵션
+
+- 목록은 본문 대신 commentCount와 likeCount를 제공합니다. 검색 범위 field는 all, title, content, author 중 선택합니다. sort는 latest, views, popular(좋아요순)를 지원합니다. mine=true는 로그인한 회원의 글만 반환합니다.
+- category는 자유, 질문, 정보 중 선택합니다. image는 접두사 없는 Base64 PNG 또는 JPEG 한 장이며 원본과 재인코딩 결과 모두 3MB 이하, 800만 화소 이하입니다. 수정 시 사진을 생략하면 유지하며 removeImage=true로 삭제합니다.
+- 댓글 작성 시 같은 글에 속한 원댓글의 parentId를 보내면 답글이 됩니다. 답글이 남은 원댓글을 삭제하면 내용과 작성자 표시를 지우고 자리를 유지합니다.
+- 회원정보 수정에는 현재 비밀번호가 필요하며 닉네임 변경은 기존 글과 댓글에도 반영됩니다.
 
 ### 에러 응답 형식
 ```json
@@ -85,8 +99,8 @@ gradlew test
 - 서버 내부 오류는 사용자에게 일반 메시지만 보여주고, 원인은 로그로만 남깁니다.
 - 서비스 단위 테스트와 컨트롤러 테스트로 권한 검사(401/403)를 자동 검증합니다.
 
-## 개선 예정
+## PostgreSQL 통합 테스트
 
-- 로그인 시도 횟수 제한
-- 조회수 중복 방지
-- 통합 테스트 (실제 DB 연결)
+전용 테스트 DB에 SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD를 지정하고 BOARD_DB_TEST=true로 설정한 후 `gradlew test --rerun-tasks`를 실행합니다. 테스트 데이터는 트랜잭션 종료 시 롤백됩니다. 스키마 초기화와 시퀀스 증가는 유지됩니다.
+
+로컬 개발에서는 src/main/resources/board-local.properties 파일에 spring.datasource.password 값을 지정할 수도 있습니다. 이 파일은 Git 및 배포 JAR에서 제외됩니다. JAR 실행 시 SPRING_DATASOURCE_PASSWORD를 설정하세요.

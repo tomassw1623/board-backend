@@ -9,5 +9,7 @@ public interface CommentMapper {
     List<Comment> findByPostId(Long postId);
     Comment findById(Long id);
     void insert(Comment comment);
+    List<Comment> mine(Long memberId);
+    int edit(Comment comment);
     int delete(Long id);
 }

@@ -1,67 +1,62 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.example.board_backend.mapper.PostMapper">
-
-    <select id="findAll" resultType="com.example.board_backend.dto.Post">
-        SELECT
-            id,
-            member_id AS memberId,
-            title,
-            content,
-            author,
-            views,
-            created_at AS createdAt,
-            updated_at AS updatedAt
-        FROM posts
+    <sql id="filters">
         <where>
-            <if test="keyword != null and keyword != ''">
-                (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%'))
+            <if test="filter.memberId != null">AND member_id = #{filter.memberId}</if>
+            <if test="filter.category != ''">AND category = #{filter.category}</if>
+            <if test="filter.keyword != ''">
+                <bind name="pattern" value="'%' + filter.keyword + '%'"/>
+                AND
+                <choose>
+                    <when test="filter.field == 'title'">title ILIKE #{pattern}</when>
+                    <when test="filter.field == 'content'">content ILIKE #{pattern}</when>
+                    <when test="filter.field == 'author'">author ILIKE #{pattern}</when>
+                    <otherwise>(title ILIKE #{pattern} OR content ILIKE #{pattern})</otherwise>
+                </choose>
             </if>
         </where>
-        ORDER BY id DESC
-        LIMIT #{size} OFFSET #{offset}
+    </sql>
+    <sql id="counts">
+        (SELECT COUNT(*) FROM comments WHERE post_id = p.id AND NOT deleted) AS commentCount,
+        (SELECT COUNT(*) FROM post_likes WHERE post_id = p.id) AS likeCount
+    </sql>
+    <select id="findAll" resultType="com.example.board_backend.dto.response.PostSummary">
+        SELECT id, title, author, views, created_at AS createdAt, category, <include refid="counts"/>
+        FROM posts p <include refid="filters"/>
+        ORDER BY
+        <choose>
+            <when test="filter.sort == 'views'">views DESC,</when>
+            <when test="filter.sort == 'popular'">likeCount DESC,</when>
+        </choose>
+        id DESC LIMIT #{size} OFFSET #{offset}
     </select>
-
     <select id="countPosts" resultType="int">
-        SELECT COUNT(*) FROM posts
-        <where>
-            <if test="keyword != null and keyword != ''">
-                (title LIKE CONCAT('%', #{keyword}, '%') OR content LIKE CONCAT('%', #{keyword}, '%'))
-            </if>
-        </where>
+        SELECT COUNT(*) FROM posts <include refid="filters"/>
     </select>
-
     <select id="findById" resultType="com.example.board_backend.dto.Post">
-        SELECT
-            id,
-            member_id AS memberId,
-            title,
-            content,
-            author,
-            views,
-            created_at AS createdAt,
-            updated_at AS updatedAt
-        FROM posts
-        WHERE id = #{id}
+        SELECT id, member_id AS memberId, title, content, author, views, category,
+               created_at AS createdAt, updated_at AS updatedAt, image IS NOT NULL AS hasImage,
+               <include refid="counts"/>
+        FROM posts p WHERE id = #{id}
     </select>
-
     <insert id="insertPost" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO posts (member_id, title, content, author, created_at)
-        VALUES (#{memberId}, #{title}, #{content}, #{author}, CURRENT_TIMESTAMP)
+        INSERT INTO posts (member_id, title, content, author, created_at, category, image)
+        VALUES (#{memberId}, #{title}, #{content}, #{author}, CURRENT_TIMESTAMP, #{category}, #{image})
     </insert>
-
     <update id="updatePost">
-        UPDATE posts SET title = #{title}, content = #{content}, updated_at = NOW() WHERE id = #{id}
+        UPDATE posts SET title = #{title}, content = #{content}, updated_at = NOW()
+        <if test="category != null">, category = #{category}</if>
+        <if test="image != null or removeImage">, image = #{image,jdbcType=BINARY}</if>
+        WHERE id = #{id}
     </update>
-
-    <delete id="deletePost">
-        DELETE FROM posts WHERE id = #{id}
-    </delete>
-
-    <update id="increaseViews">
-        UPDATE posts SET views = views + 1 WHERE id = #{id}
-    </update>
-
+    <delete id="deleteComments">DELETE FROM comments WHERE post_id = #{id}</delete>
+    <delete id="deletePost">DELETE FROM posts WHERE id = #{id}</delete>
+    <update id="increaseViews">UPDATE posts SET views = views + 1 WHERE id = #{id}</update>
+    <select id="image" resultType="_byte[]">SELECT image FROM posts WHERE id = #{id}</select>
+    <insert id="like">INSERT INTO post_likes(post_id, member_id) VALUES (#{id}, #{memberId}) ON CONFLICT DO NOTHING</insert>
+    <delete id="unlike">DELETE FROM post_likes WHERE post_id = #{id} AND member_id = #{memberId}</delete>
+    <select id="liked" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM post_likes WHERE post_id = #{id} AND member_id = #{memberId})
+    </select>
 </mapper>

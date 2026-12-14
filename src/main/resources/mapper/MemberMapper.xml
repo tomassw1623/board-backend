@@ -25,4 +25,11 @@
         WHERE id = #{id}
     </select>
 
+    <update id="updateProfile">
+        UPDATE members SET nickname = #{nickname}, password = #{password} WHERE id = #{id}
+    </update>
+    <update id="renamePosts">UPDATE posts SET author = #{nickname} WHERE member_id = #{id}</update>
+    <update id="renameComments">
+        UPDATE comments SET author = #{nickname} WHERE member_id = #{id} AND NOT deleted
+    </update>
 </mapper>

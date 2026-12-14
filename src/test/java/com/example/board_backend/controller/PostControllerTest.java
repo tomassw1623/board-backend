@@ -10,6 +10,7 @@ import com.example.board_backend.service.PostService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import com.example.board_backend.dto.request.PostFilter;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -50,6 +51,15 @@ class PostControllerTest {
                 .build();
     }
 
+    @Test
+    void countOneViewPerSession() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        mockMvc.perform(get("/api/posts/1").session(session)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/posts/1").session(session)).andExpect(status().isOk());
+        verify(postService).getPostAndIncreaseViews(1L);
+        verify(postService).detail(1L);
+    }
+
     // 로그인한 상태를 흉내 내는 세션
     private MockHttpSession loginSession(Long memberId) {
         MockHttpSession session = new MockHttpSession();
@@ -60,8 +70,8 @@ class PostControllerTest {
     @Test
     @DisplayName("글 목록: 200과 posts, totalPages를 반환한다")
     void getPosts_ok() throws Exception {
-        when(postService.getPosts("", 10, 0)).thenReturn(List.of());
-        when(postService.getTotalPages("", 10)).thenReturn(1);
+        when(postService.getPosts(new PostFilter("", "all", "latest", "", null), 10, 0)).thenReturn(List.of());
+        when(postService.getTotalPages(new PostFilter("", "all", "latest", "", null), 10)).thenReturn(1);
 
         mockMvc.perform(get("/api/posts"))
                 .andExpect(status().isOk())

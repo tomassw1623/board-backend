@@ -1,6 +1,7 @@
 package com.example.board_backend.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record PostCreateRequest(
@@ -10,5 +11,12 @@ public record PostCreateRequest(
 
         @NotBlank(message = "내용을 입력해주세요.")
         @Size(max = 10000, message = "내용은 10,000자 이하여야 합니다.")
-        String content
-) {}
+        String content,
+        @Pattern(regexp = "자유|질문|정보", message = "분류를 확인해주세요.")
+        String category,
+        String image
+) {
+    public PostCreateRequest(String title, String content) {
+        this(title, content, null, null);
+    }
+}

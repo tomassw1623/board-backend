@@ -5,6 +5,9 @@ import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
 public interface MemberMapper {
+    void updateProfile(Member member);
+    void renamePosts(Member member);
+    void renameComments(Member member);
     void insert(Member member);
     Member findByUsername(String username);
     Member findById(Long id);
